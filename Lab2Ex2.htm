@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<meta charset="UTF-8">
+<title>CS424, Lab 2, Exercise 2</title>
+<style>
+    body {
+        background-color: #DDDDDD;
+        user-select: none;
+    }
+    canvas {
+        background-color: white;
+        display: block;
+    }
+    #canvasholder {
+        border:2px solid black;
+        float: left;
+    }
+</style>
+<script>
+    "use strict";
+
+    var canvas;
+    var graphics;
+    
+    function randomColorString() {
+        var r = Math.floor(256*Math.random());
+        var g = Math.floor(256*Math.random());
+        var b = Math.floor(256*Math.random());
+        return "rgb(" + r + "," + g + "," + b + ")";
+    }
+
+    // Funkcja do rysowania n-kąta foremnego (sześciokąt) [cite: 360]
+    function drawRegularPolygon(x, y, radius, sides) {
+        graphics.beginPath();
+        for (var i = 0; i < sides; i++) {
+            var angle = (i * 2 * Math.PI) / sides;
+            var px = x + radius * Math.cos(angle);
+            var py = y + radius * Math.sin(angle);
+            if (i == 0) graphics.moveTo(px, py);
+            else graphics.lineTo(px, py);
+        }
+        graphics.closePath();
+        graphics.fill();
+        graphics.stroke();
+    }
+
+    // Funkcja czyszcząca canvas 
+    function doClear() {
+        graphics.fillStyle = "white";
+        graphics.fillRect(0, 0, canvas.width, canvas.height);
+    }
+        
+    function installMouseHandler() {
+        var dragging = false;
+        var prevX, prevY;
+        var colorChoice;
+        
+        function doMouseDown(evt) {
+            if (dragging || evt.button != 0) return;
+            var r = canvas.getBoundingClientRect();
+            var x = Math.round(evt.clientX - r.left);
+            var y = Math.round(evt.clientY - r.top);
+            dragging = true;
+            prevX = x;
+            prevY = y;
+            document.addEventListener("mousemove", doMouseMove, false);
+            document.addEventListener("mouseup", doMouseUp, false);
+            colorChoice = Number(document.getElementById("colorChoice").value);
+        }
+        
+        function doMouseMove(evt) {
+            if (!dragging) return;
+            var r = canvas.getBoundingClientRect();
+            var x = Math.round(evt.clientX - r.left);  
+            var y = Math.round(evt.clientY - r.top);
+            
+            if ( Math.abs(x-prevX) + Math.abs(y-prevY) < 3 ) return;
+                
+            // Wybór koloru 
+            if (colorChoice == 0) graphics.fillStyle = randomColorString();
+            else if (colorChoice == 1) graphics.fillStyle = "red";
+            else if (colorChoice == 2) graphics.fillStyle = "green";
+            else if (colorChoice == 3) graphics.fillStyle = "blue";
+            else if (colorChoice == 4) graphics.fillStyle = "magenta"; 
+            else if (colorChoice == 5) graphics.fillStyle = "orange"; // Dodany nowy kolor
+
+            var tool = document.getElementById("toolChoice").value;
+            if (tool == "square") {
+                graphics.fillRect(x-20, y-20, 40, 40);
+                graphics.strokeRect(x-20, y-20, 40, 40);
+            } else if (tool == "hexagon") {
+                drawRegularPolygon(x, y, 30, 6); // Rysowanie wielokąta [cite: 360]
+            }
+            
+            prevX = x;
+            prevY = y;
+        }
+        
+        function doMouseUp() {
+            dragging = false;
+            document.removeEventListener("mousemove", doMouseMove, false);
+            document.removeEventListener("mouseup", doMouseUp, false);
+        }
+         
+        canvas.addEventListener("mousedown", doMouseDown, false);
+    }
+
+    function init() {
+        try {
+            canvas = document.getElementById("canvas");
+            graphics = canvas.getContext("2d");
+        } catch(e) {
+            document.getElementById("canvasholder").innerHTML = "<p>Canvas error.</p>";
+            return;
+        }
+        installMouseHandler();
+        
+        // Obsługa przycisku Clear
+        document.getElementById("clearButton").onclick = doClear;
+        
+        doClear();
+    }
+</script>
+</head>
+<body onload="init()">
+
+<h2>Lab 2, Exercise 2: Mousing</h2>
+
+<p>
+    <b>Color:</b>
+    <select id="colorChoice">
+        <option value="0" selected="selected">Random</option>
+        <option value="1">Red</option>
+        <option value="2">Green</option>
+        <option value="3">Blue</option>
+        <option value="4">Magenta</option>
+        <option value="5">Orange</option> </select>
+
+    <b style="margin-left:20px">Tool:</b>
+    <select id="toolChoice">
+        <option value="square">Squares</option>
+        <option value="hexagon">Hexagons</option>
+    </select>
+
+    <button id="clearButton" style="margin-left:20px">Clear</button>
+</p>
+
+<div id="canvasholder">
+    <canvas id="canvas" width="800" height="600">Canvas not supported.</canvas>
+</div>
+
+</body>
+</html>

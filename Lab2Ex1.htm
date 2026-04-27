@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>CPSC 424, Lab 2, Exercise 1 - Serce</title>
+    <style>
+        body {
+            background-color: #DDDDDD;
+        }
+        canvas {
+            background-color: white;
+            display: block;
+        }
+        #canvasholder {
+            border: 2px solid black;
+            float: left;
+        }
+    </style>
+    <script>
+        "use strict";
+
+        var canvas;    
+        var graphics;  
+
+        function draw() {
+            // Czyszczenie tła
+            graphics.clearRect(0, 0, 600, 600);
+
+            // --- RYSOWANIE SERCA ---
+            graphics.fillStyle = "red";
+            
+            // Górna część serca
+            // Używamy funkcji dodanych w addGraphicsContextExtras
+            graphics.fillCircle(250, 200, 50); 
+            graphics.fillCircle(350, 200, 50); 
+            
+            // Dolna część serca (trójkąt jako wielokąt)
+            // Współrzędne dobrane tak, by nie było widać przerw między kołami a trójkątem
+            graphics.fillPoly(201, 210, 399, 210, 300, 380);
+
+            // --- TWARZ ---
+            // Oczy (białka)
+            graphics.fillStyle = "white";
+            graphics.fillCircle(275, 190, 12);
+            graphics.fillCircle(325, 190, 12);
+            
+            // Źrenice
+            graphics.fillStyle = "black";
+            graphics.fillCircle(275, 190, 5);
+            graphics.fillCircle(325, 190, 5);
+
+            // Uśmiech
+            graphics.strokeStyle = "black";
+            graphics.lineWidth = 2;
+            graphics.beginPath();
+            graphics.arc(300, 240, 30, 0, Math.PI, false); // Łuk uśmiechu
+            graphics.stroke();
+
+            // Zęby
+            graphics.fillStyle = "white";
+            graphics.fillRect(290, 270, 8, 8);
+            graphics.fillRect(302, 270, 8, 8);
+            graphics.strokeStyle = "black";
+            graphics.lineWidth = 1;
+            graphics.strokeRect(290, 270, 8, 8);
+            graphics.strokeRect(302, 270, 8, 8);
+        }
+
+        // Funkcja dodająca niestandardowe metody do obiektu graphics
+        function addGraphicsContextExtras(graphics) {
+            graphics.fillCircle = function(x, y, r) {
+                this.beginPath();
+                this.arc(x, y, r, 0, 2 * Math.PI, false);
+                this.fill();
+            }
+            graphics.fillPoly = function() { 
+                if (arguments.length < 6) return;
+                this.beginPath();
+                this.moveTo(arguments[0], arguments[1]);
+                for (var i = 2; i + 1 < arguments.length; i = i + 2) { 
+                    this.lineTo(arguments[i], arguments[i+1]);
+                }
+                this.closePath();
+                this.fill();
+            }
+        }
+
+        function init() {
+            try {
+                canvas = document.getElementById("canvas");
+                graphics = canvas.getContext("2d");
+            } catch (e) {
+                document.getElementById("canvasholder").innerHTML =
+                   "Canvas graphics is not supported.";
+                return;
+            }
+            addGraphicsContextExtras(graphics);
+            draw(); 
+        }
+    </script>
+</head>
+<body onload="init()">
+    <h2>Lab 2, Exercise 1: Serce (Wariant 2)</h2>
+    <div id="canvasholder">
+        <canvas id="canvas" width="600" height="600">
+            Canvas nie jest obsługiwany przez Twoją przeglądarkę.
+        </canvas>
+    </div>
+</body>
+</html>
