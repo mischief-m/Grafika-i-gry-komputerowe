@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" 
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="800" height="600" viewBox="0 0 800 600">
+
+    <defs>
+        <g id="hexagon-wheel">
+            <polygon points="40,0 20,34.6 -20,34.6 -40,0 -20,-34.6 20,-34.6" 
+                     fill="none" stroke="black" stroke-width="2" />
+            <line x1="-40" y1="0" x2="40" y2="0" stroke="black" />
+            <line x1="-20" y1="-34.6" x2="20" y2="34.6" stroke="black" />
+            <line x1="20" y1="-34.6" x2="-20" y2="34.6" stroke="black" />
+            
+            <animateTransform attributeName="transform" type="rotate" 
+                              from="0" to="360" dur="3s" 
+                              repeatCount="indefinite" />
+        </g>
+
+        <g id="arm-assembly">
+            <rect x="-120" y="-10" width="240" height="20" fill="red" />
+            <use xlink:href="#hexagon-wheel" x="-120" y="0" />
+            <use xlink:href="#hexagon-wheel" x="120" y="0" />
+            
+            <animateTransform attributeName="transform" type="rotate" 
+                              values="-15; 15; -15" dur="5s" 
+                              repeatCount="indefinite" />
+        </g>
+    </defs>
+
+    <g transform="translate(200, 400)">
+        <polygon points="-30,0 30,0 0,-150" fill="purple" />
+        <use xlink:href="#arm-assembly" y="-150" />
+    </g>
+
+    <g transform="translate(650, 220) scale(0.7)">
+        <polygon points="-30,0 30,0 0,-150" fill="green" />
+        <use xlink:href="#arm-assembly" y="-150" />
+    </g>
+
+    <g transform="translate(450, 550) scale(1.2)">
+        <polygon points="-30,0 30,0 0,-150" fill="blue" />
+        <use xlink:href="#arm-assembly" y="-150" />
+    </g>
+
+</svg>

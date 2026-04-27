@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Modelowanie Hierarchiczne - Graf Sceny</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f0f0f0; }
+        canvas { background: white; border: 1px solid #ccc; display: block; margin: 10px auto; }
+        .controls { margin: 20px; }
+    </style>
+</head>
+<body>
+    <h2>Zadanie: Graf Sceny 2D</h2>
+    <div class="controls">
+        <label><input type="checkbox" id="animCheck" checked> Uruchom Animację </label>
+    </div>
+    <canvas id="mainCanvas" width="800" height="600"></canvas>
+
+<script>
+// --- KONFIGURACJA UKŁADU WSPÓŁRZĘDNYCH ---
+const canvas = document.getElementById("mainCanvas");
+const ctx = canvas.getContext("2d");
+const X_LEFT = -4, X_RIGHT = 4, Y_BOTTOM = -3, Y_TOP = 3;
+
+let frameNumber = 0;
+let isRunning = true;
+
+// --- KLASY GRAFU SCENY (Sposób obiektowy)  ---
+
+class SceneGraphNode {
+    constructor() { this.color = null; }
+    setColor(c) { this.color = c; return this; }
+    draw(g) {
+        g.save();
+        if (this.color) { g.fillStyle = this.color; g.strokeStyle = this.color; }
+        this.doDraw(g);
+        g.restore();
+    }
+}
+
+class CompoundObject extends SceneGraphNode {
+    constructor() { super(); this.children = []; }
+    add(node) { this.children.push(node); return this; }
+    doDraw(g) { for (let child of this.children) child.draw(g); }
+}
+
+class TransformedObject extends SceneGraphNode {
+    constructor(object) {
+        super();
+        this.object = object;
+        this.rotation = 0; this.scaleX = 1; this.scaleY = 1; this.transX = 0; this.transY = 0;
+    }
+    setRotation(deg) { this.rotation = deg; return this; }
+    setTranslation(x, y) { this.transX = x; this.transY = y; return this; }
+    setScale(sx, sy) { this.scaleX = sx; this.scaleY = sy; return this; }
+    doDraw(g) {
+        g.save();
+        if (this.transX !== 0 || this.transY !== 0) g.translate(this.transX, this.transY);
+        if (this.rotation !== 0) g.rotate(this.rotation * Math.PI / 180);
+        if (this.scaleX !== 1 || this.scaleY !== 1) g.scale(this.scaleX, this.scaleY);
+        this.object.draw(g);
+        g.restore();
+    }
+}
+
+// --- GEOMETRIA I PODSTAWOWE KSZTAŁTY ---
+
+const filledRect = new (class extends SceneGraphNode {
+    doDraw(g) { g.fillRect(-0.5, -0.5, 1, 1); }
+})();
+
+const filledTriangle = new (class extends SceneGraphNode {
+    doDraw(g) {
+        g.beginPath();
+        g.moveTo(-0.5, 0); g.lineTo(0.5, 0); g.lineTo(0, 1);
+        g.fill();
+    }
+})();
+
+// Wielokąt (sześciokąt) zamiast koła 
+const hexagonNode = new (class extends SceneGraphNode {
+    doDraw(g) {
+        g.beginPath();
+        for (let i = 0; i <= 6; i++) {
+            let angle = (60 * i) * Math.PI / 180;
+            let x = 0.5 * Math.cos(angle);
+            let y = 0.5 * Math.sin(angle);
+            if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.closePath();
+        g.stroke();
+        for (let i = 0; i < 6; i++) {
+            let angle = (60 * i) * Math.PI / 180;
+            g.beginPath(); g.moveTo(0, 0); g.lineTo(0.5 * Math.cos(angle), 0.5 * Math.sin(angle)); g.stroke();
+        }
+    }
+})();
+
+// --- BUDOWA STRUKTURY HIERARCHICZNEJ ---
+
+let world = new CompoundObject();
+let wheels = [];
+let beams = [];
+
+function createUnit(x, y, scale, color) {
+    let unit = new CompoundObject();
+
+    // Podstawa (trójkąt)
+    let base = new TransformedObject(filledTriangle);
+    base.setColor(color).setScale(0.6, 2.0).setTranslation(0, -2);
+    unit.add(base);
+
+    // Propeller (belka + wielokąty)
+    let prop = new CompoundObject();
+    let redBeam = new TransformedObject(filledRect);
+    redBeam.setColor("red").setScale(2.2, 0.15);
+    prop.add(redBeam);
+
+    let h1 = new TransformedObject(hexagonNode).setColor("black").setTranslation(-1.1, 0);
+    let h2 = new TransformedObject(hexagonNode).setColor("black").setTranslation(1.1, 0);
+    
+    prop.add(h1).add(h2);
+    wheels.push(h1, h2);
+
+    let movingProp = new TransformedObject(prop);
+    beams.push(movingProp);
+    unit.add(movingProp);
+
+    return new TransformedObject(unit).setTranslation(x, y).setScale(scale, scale);
+}
+
+// Tworzenie trzech zestawów obiektów zgodnie z obrazem 
+world.add(createUnit(-2.5, 1.2, 0.5, "#990099")); // Fioletowy
+world.add(createUnit(0.2, -1.0, 0.8, "blue"));    // Niebieski
+world.add(createUnit(2.2, 1.5, 0.4, "#009900")); // Zielony
+
+// --- RENDEROWANIE I ANIMACJA ---
+
+function applyLimits(g, xleft, xright, ytop, ybottom) {
+    let width = canvas.width, height = canvas.height;
+    g.scale(width / (xright - xleft), height / (ybottom - ytop));
+    g.translate(-xleft, -ytop);
+    g.lineWidth = Math.min(Math.abs((xright - xleft) / width), Math.abs((ybottom - ytop) / height));
+}
+
+function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    applyLimits(ctx, X_LEFT, X_RIGHT, Y_TOP, Y_BOTTOM);
+    
+    if (isRunning) {
+        frameNumber++;
+        for (let wheel of wheels) wheel.setRotation(frameNumber * 3);
+        for (let beam of beams) beam.setRotation(frameNumber * 0.8);
+    }
+    
+    world.draw(ctx);
+    requestAnimationFrame(draw);
+}
+
+document.getElementById("animCheck").addEventListener("change", (e) => isRunning = e.target.checked);
+draw();
+</script>
+</body>
+</html>

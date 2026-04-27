@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Modelowanie Hierarchiczne - Sześciokąty Pizza</title>
+    <style>
+        body { background-color: #333; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+        canvas { background-color: white; border: 4px solid #222; }
+        #controls { color: white; margin-bottom: 15px; font-family: sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="controls">
+        <label><input type="checkbox" id="animate" checked> Uruchom animację</label>
+    </div>
+    <canvas id="mainCanvas" width="800" height="600"></canvas>
+
+<script>
+    const canvas = document.getElementById("mainCanvas");
+    const ctx = canvas.getContext("2d");
+    const animateCheckbox = document.getElementById("animate");
+
+    let frameNumber = 0;
+
+    // --- Prymitywy ---
+
+    function filledRect() {
+        ctx.fillRect(-0.5, -0.5, 1, 1);
+    }
+
+    function filledTriangle() {
+        ctx.beginPath();
+        ctx.moveTo(-0.5, 0.5);  // lewy dół
+        ctx.lineTo(0.5, 0.5);   // prawy dół
+        ctx.lineTo(0, -0.5);    // góra (współrzędne Canvas: mniejszy Y to wyżej)
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    function drawPizzaHexagon() {
+        const radius = 0.5;
+        ctx.strokeStyle = "black";
+        ctx.lineWidth = 0.02;
+
+        for (let i = 0; i < 6; i++) {
+            let angle1 = (i * 60) * Math.PI / 180;
+            let angle2 = ((i + 1) * 60) * Math.PI / 180;
+
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(radius * Math.cos(angle1), radius * Math.sin(angle1));
+            ctx.lineTo(radius * Math.cos(angle2), radius * Math.sin(angle2));
+            ctx.closePath();
+            ctx.stroke();
+        }
+    }
+
+    // --- Hierarchia (Subroutines) [cite: 13, 14] ---
+
+    function drawPropeller() {
+        ctx.save();
+        
+        // Czerwona belka 
+        ctx.fillStyle = "red";
+        ctx.save();
+        ctx.scale(2.2, 0.15);
+        filledRect();
+        ctx.restore();
+
+        // Lewy sześciokąt 
+        ctx.save();
+        ctx.translate(-1.1, 0);
+        ctx.rotate(frameNumber * 0.05);
+        drawPizzaHexagon();
+        ctx.restore();
+
+        // Prawy sześciokąt 
+        ctx.save();
+        ctx.translate(1.1, 0);
+        ctx.rotate(frameNumber * 0.05);
+        drawPizzaHexagon();
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    function drawUnit(x, y, scale, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        // Kolorowa podstawa (trójkąt) 
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.translate(0, 1.2); 
+        ctx.scale(0.8, 2.5);
+        filledTriangle();
+        ctx.restore();
+
+        // Propeller na szczycie (szczyt trójkąta jest przy ujemnym Y w tym układzie)
+        ctx.save();
+        ctx.translate(0, -0.05); 
+        ctx.rotate(frameNumber * 0.01);
+        drawPropeller();
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        
+        // Przesunięcie do centrum i ustalenie skali
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.scale(80, 80); 
+
+        // Rysowanie 3 obiektów zgodnie ze schematem [cite: 11, 18]
+        drawUnit(-2.5, 0.2, 0.5, "purple"); // Lewy
+        drawUnit(0.1, 1.2, 0.8, "blue");    // Środkowy
+        drawUnit(2.4, 0.3, 0.4, "green");   // Prawy
+
+        ctx.restore();
+
+        if (animateCheckbox.checked) {
+            frameNumber++;
+        }
+        requestAnimationFrame(draw);
+    }
+
+    draw();
+</script>
+</body>
+</html>
